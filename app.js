@@ -51,6 +51,34 @@
   }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
   $$('.reveal').forEach(el => io.observe(el));
 
+  /* ---------- Scroll-linked fade: script fallback ----------
+     Browsers with view timelines run this in CSS. Elsewhere, compute the
+     same curve from each element's position, only for elements on screen. */
+  if (!CSS.supports('animation-timeline: view()') && !reduced.matches) {
+    document.documentElement.classList.add('sf-js');
+    const els = $$('.reveal').filter(el => !el.matches('.values__head, .faq__head'));
+    const ease = t => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
+    let queued = false;
+    const paint = () => {
+      queued = false;
+      const vh = innerHeight;
+      for (const el of els) {
+        const r = el.getBoundingClientRect();
+        if (r.bottom < -50 || r.top > vh + 50) continue;
+        const enter = ease((vh - r.top) / Math.min(r.height * 0.7 + 1, vh * 0.35));   // 0 → 1 as it comes up
+        const leave = ease((70 - r.top) / Math.max(r.height * 0.7, 120));             // 0 → 1 as it passes under the nav
+        const inY = (1 - enter) * 48, outY = leave * -32;
+        const s = 1 - (1 - enter) * 0.03 - leave * 0.02;
+        el.style.opacity = (enter * (1 - leave)).toFixed(3);
+        el.style.transform = `translateY(${(inY + outY).toFixed(1)}px) scale(${s.toFixed(4)})`;
+      }
+    };
+    const queue = () => { if (!queued) { queued = true; requestAnimationFrame(paint); } };
+    addEventListener('scroll', queue, { passive: true });
+    addEventListener('resize', queue);
+    paint();
+  }
+
   /* ---------- Hero image grows to full width as you scroll ---------- */
   const hero = $('.hero__photo');
   let ticking = false;

@@ -368,3 +368,29 @@ body.is-locked { overflow: hidden; }
 @media (max-width: 820px) { .foot__inner { grid-template-columns: 1fr 1fr; } .foot__brand { grid-column: 1 / -1; } }
 
 @media (prefers-reduced-motion: reduce) { .float, .pulse::after { animation: none !important; } }
+
+/* =========== Scroll-linked fade ===========
+   Content fades and rises in while it enters the viewport, then fades
+   and lifts out as it leaves past the top. Driven by scroll position,
+   so it scrubs forwards and backwards with the page. */
+@keyframes scrollFade {
+  entry 0%   { opacity: 0; transform: translateY(48px) scale(.97); }
+  entry 70%  { opacity: 1; transform: none; }
+  exit 30%   { opacity: 1; transform: none; }
+  exit 100%  { opacity: 0; transform: translateY(-32px) scale(.98); }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      opacity: 1; transform: none; transition: none;
+      animation: scrollFade linear both;
+      animation-timeline: view();
+      animation-range: entry 0% exit 100%;
+    }
+    /* Pinned headings stay put while their section scrolls; fade them on the section instead */
+    .values__head.reveal, .faq__head.reveal { animation: none; }
+  }
+}
+/* Fallback driven by script where view timelines aren't supported */
+html.sf-js .reveal { transition: none; will-change: opacity, transform; }
+html.sf-js .values__head.reveal, html.sf-js .faq__head.reveal { opacity: 1; transform: none; }
